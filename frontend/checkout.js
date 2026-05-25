@@ -51,12 +51,6 @@ document.addEventListener('DOMContentLoaded', () => {
             currency: currencySelect.value,
             locale: document.getElementById('locale').value,
             payment_method: document.getElementById('payment_method').value,
-            first_name: document.getElementById('first_name').value,
-            last_name: document.getElementById('last_name').value,
-            email: document.getElementById('email').value,
-            address: document.getElementById('address').value,
-            city: document.getElementById('city').value,
-            country: document.getElementById('country').value,
         };
 
         if (!data.amount || parseFloat(data.amount) <= 0) {
@@ -111,11 +105,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Create hidden input for each field
         for (const [name, value] of Object.entries(formData)) {
-            const input = document.createElement('input');
-            input.type = 'hidden';
-            input.name = name;
-            input.value = value !== undefined && value !== null ? value : '';
-            form.appendChild(input);
+            // Only add fields that have a value
+            if (value !== undefined && value !== null && value !== '') {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = name;
+                input.value = value;
+                form.appendChild(input);
+            }
         }
 
         // Submit the form → redirects to CyberSource hosted page

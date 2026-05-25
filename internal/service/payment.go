@@ -40,38 +40,23 @@ func (s *paymentService) GenerateSignedFields(req *domain.CheckoutRequest) (*dom
 		paymentMethod = "card"
 	}
 
-	extra := map[string]string{
-		"first_name": req.FirstName,
-		"last_name":  req.LastName,
-		"email":      req.Email,
-		"address":    req.Address,
-		"city":       req.City,
-		"country":    req.Country,
-	}
-
-	fields := s.csClient.GenerateSignedFields(req.Amount, req.Currency, locale, paymentMethod, extra)
+	fields := s.csClient.GenerateSignedFields(req.Amount, req.Currency, locale, paymentMethod)
 
 	return &domain.SignedFieldsResponse{
-		AccessKey:            fields.AccessKey,
-		Amount:               fields.Amount,
-		Currency:             fields.Currency,
-		Locale:               fields.Locale,
-		PaymentMethod:        fields.PaymentMethod,
-		ProfileID:            fields.ProfileID,
-		ReferenceNumber:      fields.ReferenceNumber,
-		SignedDateTime:       fields.SignedDateTime,
-		SignedFieldNames:     fields.SignedFieldNames,
-		TransactionType:      fields.TransactionType,
-		TransactionUUID:      fields.TransactionUUID,
-		UnsignedFieldNames:   fields.UnsignedFieldNames,
-		Signature:            fields.Signature,
-		BillToForename:       fields.BillToForename,
-		BillToSurname:        fields.BillToSurname,
-		BillToEmail:          fields.BillToEmail,
-		BillToAddressLine1:   fields.BillToAddressLine1,
-		BillToAddressCity:    fields.BillToAddressCity,
-		BillToAddressCountry: fields.BillToAddressCountry,
-		CheckoutURL:          s.csClient.CheckoutURL(),
+		AccessKey:          fields.AccessKey,
+		Amount:             fields.Amount,
+		Currency:           fields.Currency,
+		Locale:             fields.Locale,
+		PaymentMethod:      fields.PaymentMethod,
+		ProfileID:          fields.ProfileID,
+		ReferenceNumber:    fields.ReferenceNumber,
+		SignedDateTime:     fields.SignedDateTime,
+		SignedFieldNames:   fields.SignedFieldNames,
+		TransactionType:    fields.TransactionType,
+		TransactionUUID:    fields.TransactionUUID,
+		UnsignedFieldNames: fields.UnsignedFieldNames,
+		Signature:          fields.Signature,
+		CheckoutURL:        s.csClient.CheckoutURL(),
 	}, nil
 }
 

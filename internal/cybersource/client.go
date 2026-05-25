@@ -14,17 +14,10 @@ import (
 	"github.com/google/uuid"
 )
 
-// SignedFieldNames is the list of fields that must be signed for Secure Acceptance.
-// MUST BE IN ALPHABETICAL ORDER.
-var SignedFieldNames = []string{
+// BaseSignedFieldNames is the list of core fields that MUST always be signed.
+var BaseSignedFieldNames = []string{
 	"access_key",
 	"amount",
-	"bill_to_address_city",
-	"bill_to_address_country",
-	"bill_to_address_line1",
-	"bill_to_email",
-	"bill_to_forename",
-	"bill_to_surname",
 	"currency",
 	"locale",
 	"payment_method",
@@ -34,7 +27,6 @@ var SignedFieldNames = []string{
 	"signed_field_names",
 	"transaction_type",
 	"transaction_uuid",
-	"unsigned_field_names",
 }
 
 // Client encapsulates CyberSource Secure Acceptance Hosted Checkout operations.
@@ -57,8 +49,6 @@ func NewClient(accessKey, profileID, secretKeyStr, checkoutURL string) (*Client,
 	}
 
 	// For Secure Acceptance, the Secret Key is treated as a literal string (UTF-8 bytes).
-	// Decoding hex should not be done unless you are absolutely sure it's a hex representation.
-	// Most CyberSource keys are provided as strings to be used directly as HMAC keys.
 	secretKey := []byte(secretKeyStr)
 	log.Printf("INFO: CyberSource client initialized (Key length: %d bytes)", len(secretKey))
 
@@ -94,17 +84,10 @@ type SignedFields struct {
 	TransactionUUID    string
 	UnsignedFieldNames string
 	Signature          string
-	// Billing Fields
-	BillToForename       string
-	BillToSurname        string
-	BillToEmail          string
-	BillToAddressLine1   string
-	BillToAddressCity    string
-	BillToAddressCountry string
 }
 
 // GenerateSignedFields creates all the signed fields needed for the form.
-func (c *Client) GenerateSignedFields(amountStr, currency, locale, paymentMethod string, extra map[string]string) *SignedFields {
+func (c *Client) GenerateSignedFields(amountStr, currency, locale, paymentMethod string) *SignedFields {
 	txnUUID := uuid.New().String()
 
 	if locale == "" {
@@ -118,8 +101,12 @@ func (c *Client) GenerateSignedFields(amountStr, currency, locale, paymentMethod
 	amountFloat, _ := strconv.ParseFloat(amountStr, 64)
 	formattedAmount := fmt.Sprintf("%.2f", amountFloat)
 
-	// Ensure alphabetical order
-	sort.Strings(SignedFieldNames)
+	// Start with a copy of core fields
+	signedList := make([]string, len(BaseSignedFieldNames))
+	copy(signedList, BaseSignedFieldNames)
+
+	// MUST be in alphabetical order for CyberSource
+	sort.Strings(signedList)
 
 	fields := &SignedFields{
 		AccessKey:            c.accessKey,
@@ -130,16 +117,10 @@ func (c *Client) GenerateSignedFields(amountStr, currency, locale, paymentMethod
 		ProfileID:            c.profileID,
 		ReferenceNumber:      txnUUID,
 		SignedDateTime:       convertToSignatureDate(time.Now()),
-		SignedFieldNames:     strings.Join(SignedFieldNames, ","),
+		SignedFieldNames:     strings.Join(signedList, ","),
 		TransactionType:      "sale",
 		TransactionUUID:      txnUUID,
 		UnsignedFieldNames:   "",
-		BillToForename:       strings.TrimSpace(extra["first_name"]),
-		BillToSurname:        strings.TrimSpace(extra["last_name"]),
-		BillToEmail:          strings.TrimSpace(extra["email"]),
-		BillToAddressLine1:   strings.TrimSpace(extra["address"]),
-		BillToAddressCity:    strings.TrimSpace(extra["city"]),
-		BillToAddressCountry: strings.TrimSpace(extra["country"]),
 	}
 
 	// Build the data map for signing
@@ -181,7 +162,6 @@ func (c *Client) sign(fields map[string]string) string {
 	
 	pairs := make([]string, 0, len(signedFieldNames))
 	for _, name := range signedFieldNames {
-		// Mandatory for Secure Acceptance: trim values before signing
 		val := strings.TrimSpace(fields[name])
 		pairs = append(pairs, fmt.Sprintf("%s=%s", name, val))
 	}
@@ -210,24 +190,18 @@ func convertToSignatureDate(t time.Time) string {
 // toMap converts SignedFields to a map.
 func (f *SignedFields) toMap() map[string]string {
 	m := map[string]string{
-		"access_key":              f.AccessKey,
-		"amount":                  f.Amount,
-		"bill_to_address_city":    f.BillToAddressCity,
-		"bill_to_address_country": f.BillToAddressCountry,
-		"bill_to_address_line1":   f.BillToAddressLine1,
-		"bill_to_email":           f.BillToEmail,
-		"bill_to_forename":        f.BillToForename,
-		"bill_to_surname":         f.BillToSurname,
-		"currency":                f.Currency,
-		"locale":                  f.Locale,
-		"payment_method":          f.PaymentMethod,
-		"profile_id":              f.ProfileID,
-		"reference_number":        f.ReferenceNumber,
-		"signed_date_time":        f.SignedDateTime,
-		"signed_field_names":      f.SignedFieldNames,
-		"transaction_type":        f.TransactionType,
-		"transaction_uuid":        f.TransactionUUID,
-		"unsigned_field_names":    f.UnsignedFieldNames,
+		"access_key":           f.AccessKey,
+		"amount":               f.Amount,
+		"currency":             f.Currency,
+		"locale":               f.Locale,
+		"payment_method":       f.PaymentMethod,
+		"profile_id":           f.ProfileID,
+		"reference_number":     f.ReferenceNumber,
+		"signed_date_time":     f.SignedDateTime,
+		"signed_field_names":   f.SignedFieldNames,
+		"transaction_type":     f.TransactionType,
+		"transaction_uuid":     f.TransactionUUID,
+		"unsigned_field_names": f.UnsignedFieldNames,
 	}
 	return m
 }
