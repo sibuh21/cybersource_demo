@@ -27,7 +27,6 @@ var BaseSignedFieldNames = []string{
 	"signed_field_names",
 	"transaction_type",
 	"transaction_uuid",
-	"unsigned_field_names",
 }
 
 // BillingFieldNames is the list of optional customer info fields.
@@ -124,10 +123,11 @@ func (c *Client) GenerateSignedFields(amountStr, currency, locale, paymentMethod
 	formattedAmount := fmt.Sprintf("%.2f", amountFloat)
 
 	// Dynamically determine which fields to sign and which to leave unsigned
-	signedList := make([]string, 0, len(BaseSignedFieldNames)+len(BillingFieldNames))
-	unsignedList := make([]string, 0, len(BillingFieldNames))
+	// Start with a copy to avoid mutating the global BaseSignedFieldNames
+	signedList := make([]string, len(BaseSignedFieldNames))
+	copy(signedList, BaseSignedFieldNames)
 	
-	signedList = append(signedList, BaseSignedFieldNames...)
+	unsignedList := make([]string, 0, len(BillingFieldNames))
 
 	billingMap := map[string]string{
 		"bill_to_forename":        strings.TrimSpace(extra["first_name"]),
@@ -141,10 +141,14 @@ func (c *Client) GenerateSignedFields(amountStr, currency, locale, paymentMethod
 
 	for _, name := range BillingFieldNames {
 		if val := billingMap[name]; val != "" {
-			signedList = append(signedList, name)
-		} else {
+			// Per user request: ALWAYS unsigned even if they exist
 			unsignedList = append(unsignedList, name)
 		}
+	}
+
+	// Only include unsigned_field_names in the signature if there are actually unsigned fields
+	if len(unsignedList) > 0 {
+		signedList = append(signedList, "unsigned_field_names")
 	}
 
 	// MUST be in alphabetical order for CyberSource

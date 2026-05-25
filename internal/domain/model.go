@@ -49,13 +49,6 @@ type CheckoutRequest struct {
 	Currency      string `json:"currency"`
 	Locale        string `json:"locale"`
 	PaymentMethod string `json:"payment_method"`
-	FirstName     string `json:"first_name"`
-	LastName      string `json:"last_name"`
-	Email         string `json:"email"`
-	Address       string `json:"address"`
-	City          string `json:"city"`
-	State         string `json:"state"`
-	Country       string `json:"country"`
 }
 
 func (r CheckoutRequest) Validate() error {
@@ -86,13 +79,13 @@ type SignedFieldsResponse struct {
 	UnsignedFieldNames string `json:"unsigned_field_names"`
 	Signature          string `json:"signature"`
 	// Billing Fields (Standard Secure Acceptance names)
-	BillToForename       string `json:"bill_to_forename"`
-	BillToSurname        string `json:"bill_to_surname"`
-	BillToEmail          string `json:"bill_to_email"`
-	BillToAddressLine1   string `json:"bill_to_address_line1"`
-	BillToAddressCity    string `json:"bill_to_address_city"`
-	BillToAddressState   string `json:"bill_to_address_state"`
-	BillToAddressCountry string `json:"bill_to_address_country"`
+	BillToForename       string `json:"bill_to_forename,omitempty"`
+	BillToSurname        string `json:"bill_to_surname,omitempty"`
+	BillToEmail          string `json:"bill_to_email,omitempty"`
+	BillToAddressLine1   string `json:"bill_to_address_line1,omitempty"`
+	BillToAddressCity    string `json:"bill_to_address_city,omitempty"`
+	BillToAddressState   string `json:"bill_to_address_state,omitempty"`
+	BillToAddressCountry string `json:"bill_to_address_country,omitempty"`
 	// The CyberSource checkout URL to POST to
 	CheckoutURL string `json:"checkout_url"`
 }

@@ -40,15 +40,8 @@ func (s *paymentService) GenerateSignedFields(req *domain.CheckoutRequest) (*dom
 		paymentMethod = "card"
 	}
 
-	extra := map[string]string{
-		"first_name": req.FirstName,
-		"last_name":  req.LastName,
-		"email":      req.Email,
-		"address":    req.Address,
-		"city":       req.City,
-		"state":      req.State,
-		"country":    req.Country,
-	}
+	// No billing info provided from frontend, CyberSource will collect it
+	extra := map[string]string{}
 
 	fields := s.csClient.GenerateSignedFields(req.Amount, req.Currency, locale, paymentMethod, extra)
 
