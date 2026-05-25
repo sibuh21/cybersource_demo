@@ -29,17 +29,6 @@ var BaseSignedFieldNames = []string{
 	"transaction_uuid",
 }
 
-// BillingFieldNames is the list of optional customer info fields.
-var BillingFieldNames = []string{
-	"bill_to_address_city",
-	"bill_to_address_country",
-	"bill_to_address_line1",
-	"bill_to_address_state",
-	"bill_to_email",
-	"bill_to_forename",
-	"bill_to_surname",
-}
-
 // Client encapsulates CyberSource Secure Acceptance Hosted Checkout operations.
 type Client struct {
 	accessKey   string
@@ -60,8 +49,6 @@ func NewClient(accessKey, profileID, secretKeyStr, checkoutURL string) (*Client,
 	}
 
 	// For Secure Acceptance, the Secret Key is treated as a literal string (UTF-8 bytes).
-	// Decoding hex should not be done unless you are absolutely sure it's a hex representation.
-	// Most CyberSource keys are provided as strings to be used directly as HMAC keys.
 	secretKey := []byte(secretKeyStr)
 	log.Printf("INFO: CyberSource client initialized (Key length: %d bytes)", len(secretKey))
 
@@ -96,19 +83,11 @@ type SignedFields struct {
 	TransactionType    string
 	TransactionUUID    string
 	UnsignedFieldNames string
-	// Billing Fields
-	BillToForename       string
-	BillToSurname        string
-	BillToEmail          string
-	BillToAddressLine1   string
-	BillToAddressCity    string
-	BillToAddressState   string
-	BillToAddressCountry string
-	Signature            string
+	Signature          string
 }
 
 // GenerateSignedFields creates all the signed fields needed for the form.
-func (c *Client) GenerateSignedFields(amountStr, currency, locale, paymentMethod string, extra map[string]string) *SignedFields {
+func (c *Client) GenerateSignedFields(amountStr, currency, locale, paymentMethod string) *SignedFields {
 	txnUUID := uuid.New().String()
 
 	if locale == "" {
@@ -122,38 +101,12 @@ func (c *Client) GenerateSignedFields(amountStr, currency, locale, paymentMethod
 	amountFloat, _ := strconv.ParseFloat(amountStr, 64)
 	formattedAmount := fmt.Sprintf("%.2f", amountFloat)
 
-	// Dynamically determine which fields to sign and which to leave unsigned
-	// Start with a copy to avoid mutating the global BaseSignedFieldNames
+	// Start with a copy of core fields
 	signedList := make([]string, len(BaseSignedFieldNames))
 	copy(signedList, BaseSignedFieldNames)
-	
-	unsignedList := make([]string, 0, len(BillingFieldNames))
-
-	billingMap := map[string]string{
-		"bill_to_forename":        strings.TrimSpace(extra["first_name"]),
-		"bill_to_surname":         strings.TrimSpace(extra["last_name"]),
-		"bill_to_email":           strings.TrimSpace(extra["email"]),
-		"bill_to_address_line1":   strings.TrimSpace(extra["address"]),
-		"bill_to_address_city":    strings.TrimSpace(extra["city"]),
-		"bill_to_address_state":   strings.TrimSpace(extra["state"]),
-		"bill_to_address_country": strings.TrimSpace(extra["country"]),
-	}
-
-	for _, name := range BillingFieldNames {
-		if val := billingMap[name]; val != "" {
-			// Per user request: ALWAYS unsigned even if they exist
-			unsignedList = append(unsignedList, name)
-		}
-	}
-
-	// Only include unsigned_field_names in the signature if there are actually unsigned fields
-	if len(unsignedList) > 0 {
-		signedList = append(signedList, "unsigned_field_names")
-	}
 
 	// MUST be in alphabetical order for CyberSource
 	sort.Strings(signedList)
-	sort.Strings(unsignedList)
 
 	fields := &SignedFields{
 		AccessKey:            c.accessKey,
@@ -167,14 +120,7 @@ func (c *Client) GenerateSignedFields(amountStr, currency, locale, paymentMethod
 		SignedFieldNames:     strings.Join(signedList, ","),
 		TransactionType:      "sale",
 		TransactionUUID:      txnUUID,
-		UnsignedFieldNames:   strings.Join(unsignedList, ","),
-		BillToForename:       billingMap["bill_to_forename"],
-		BillToSurname:        billingMap["bill_to_surname"],
-		BillToEmail:          billingMap["bill_to_email"],
-		BillToAddressLine1:   billingMap["bill_to_address_line1"],
-		BillToAddressCity:    billingMap["bill_to_address_city"],
-		BillToAddressState:   billingMap["bill_to_address_state"],
-		BillToAddressCountry: billingMap["bill_to_address_country"],
+		UnsignedFieldNames:   "",
 	}
 
 	// Build the data map for signing
@@ -216,7 +162,6 @@ func (c *Client) sign(fields map[string]string) string {
 	
 	pairs := make([]string, 0, len(signedFieldNames))
 	for _, name := range signedFieldNames {
-		// Mandatory for Secure Acceptance: trim values before signing
 		val := strings.TrimSpace(fields[name])
 		pairs = append(pairs, fmt.Sprintf("%s=%s", name, val))
 	}
@@ -245,25 +190,18 @@ func convertToSignatureDate(t time.Time) string {
 // toMap converts SignedFields to a map.
 func (f *SignedFields) toMap() map[string]string {
 	m := map[string]string{
-		"access_key":              f.AccessKey,
-		"amount":                  f.Amount,
-		"bill_to_address_city":    f.BillToAddressCity,
-		"bill_to_address_country": f.BillToAddressCountry,
-		"bill_to_address_line1":   f.BillToAddressLine1,
-		"bill_to_address_state":   f.BillToAddressState,
-		"bill_to_email":           f.BillToEmail,
-		"bill_to_forename":        f.BillToForename,
-		"bill_to_surname":         f.BillToSurname,
-		"currency":                f.Currency,
-		"locale":                  f.Locale,
-		"payment_method":          f.PaymentMethod,
-		"profile_id":              f.ProfileID,
-		"reference_number":        f.ReferenceNumber,
-		"signed_date_time":        f.SignedDateTime,
-		"signed_field_names":      f.SignedFieldNames,
-		"transaction_type":        f.TransactionType,
-		"transaction_uuid":        f.TransactionUUID,
-		"unsigned_field_names":    f.UnsignedFieldNames,
+		"access_key":           f.AccessKey,
+		"amount":               f.Amount,
+		"currency":             f.Currency,
+		"locale":               f.Locale,
+		"payment_method":       f.PaymentMethod,
+		"profile_id":           f.ProfileID,
+		"reference_number":     f.ReferenceNumber,
+		"signed_date_time":     f.SignedDateTime,
+		"signed_field_names":   f.SignedFieldNames,
+		"transaction_type":     f.TransactionType,
+		"transaction_uuid":     f.TransactionUUID,
+		"unsigned_field_names": f.UnsignedFieldNames,
 	}
 	return m
 }

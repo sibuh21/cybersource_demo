@@ -40,32 +40,23 @@ func (s *paymentService) GenerateSignedFields(req *domain.CheckoutRequest) (*dom
 		paymentMethod = "card"
 	}
 
-	// No billing info provided from frontend, CyberSource will collect it
-	extra := map[string]string{}
-
-	fields := s.csClient.GenerateSignedFields(req.Amount, req.Currency, locale, paymentMethod, extra)
+	fields := s.csClient.GenerateSignedFields(req.Amount, req.Currency, locale, paymentMethod)
 
 	return &domain.SignedFieldsResponse{
-		AccessKey:            fields.AccessKey,
-		Amount:               fields.Amount,
-		Currency:             fields.Currency,
-		Locale:               fields.Locale,
-		PaymentMethod:        fields.PaymentMethod,
-		ProfileID:            fields.ProfileID,
-		ReferenceNumber:      fields.ReferenceNumber,
-		SignedDateTime:       fields.SignedDateTime,
-		SignedFieldNames:     fields.SignedFieldNames,
-		TransactionType:      fields.TransactionType,
-		TransactionUUID:      fields.TransactionUUID,
-		UnsignedFieldNames:   fields.UnsignedFieldNames,
-		Signature:            fields.Signature,
-		BillToForename:       fields.BillToForename,
-		BillToSurname:        fields.BillToSurname,
-		BillToEmail:          fields.BillToEmail,
-		BillToAddressLine1:   fields.BillToAddressLine1,
-		BillToAddressCity:    fields.BillToAddressCity,
-		BillToAddressCountry: fields.BillToAddressCountry,
-		CheckoutURL:          s.csClient.CheckoutURL(),
+		AccessKey:          fields.AccessKey,
+		Amount:             fields.Amount,
+		Currency:           fields.Currency,
+		Locale:             fields.Locale,
+		PaymentMethod:      fields.PaymentMethod,
+		ProfileID:          fields.ProfileID,
+		ReferenceNumber:    fields.ReferenceNumber,
+		SignedDateTime:     fields.SignedDateTime,
+		SignedFieldNames:   fields.SignedFieldNames,
+		TransactionType:    fields.TransactionType,
+		TransactionUUID:    fields.TransactionUUID,
+		UnsignedFieldNames: fields.UnsignedFieldNames,
+		Signature:          fields.Signature,
+		CheckoutURL:        s.csClient.CheckoutURL(),
 	}, nil
 }
 
