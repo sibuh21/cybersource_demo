@@ -14,17 +14,10 @@ import (
 	"github.com/google/uuid"
 )
 
-// SignedFieldNames is the list of fields that must be signed for Secure Acceptance.
-// MUST BE IN ALPHABETICAL ORDER.
-var SignedFieldNames = []string{
+// BaseSignedFieldNames is the list of core fields that MUST always be signed.
+var BaseSignedFieldNames = []string{
 	"access_key",
 	"amount",
-	"bill_to_address_city",
-	"bill_to_address_country",
-	"bill_to_address_line1",
-	"bill_to_email",
-	"bill_to_forename",
-	"bill_to_surname",
 	"currency",
 	"locale",
 	"payment_method",
@@ -35,6 +28,17 @@ var SignedFieldNames = []string{
 	"transaction_type",
 	"transaction_uuid",
 	"unsigned_field_names",
+}
+
+// BillingFieldNames is the list of optional customer info fields.
+var BillingFieldNames = []string{
+	"bill_to_address_city",
+	"bill_to_address_country",
+	"bill_to_address_line1",
+	"bill_to_address_state",
+	"bill_to_email",
+	"bill_to_forename",
+	"bill_to_surname",
 }
 
 // Client encapsulates CyberSource Secure Acceptance Hosted Checkout operations.
@@ -93,14 +97,15 @@ type SignedFields struct {
 	TransactionType    string
 	TransactionUUID    string
 	UnsignedFieldNames string
-	Signature          string
 	// Billing Fields
 	BillToForename       string
 	BillToSurname        string
 	BillToEmail          string
 	BillToAddressLine1   string
 	BillToAddressCity    string
+	BillToAddressState   string
 	BillToAddressCountry string
+	Signature            string
 }
 
 // GenerateSignedFields creates all the signed fields needed for the form.
@@ -118,8 +123,33 @@ func (c *Client) GenerateSignedFields(amountStr, currency, locale, paymentMethod
 	amountFloat, _ := strconv.ParseFloat(amountStr, 64)
 	formattedAmount := fmt.Sprintf("%.2f", amountFloat)
 
-	// Ensure alphabetical order
-	sort.Strings(SignedFieldNames)
+	// Dynamically determine which fields to sign and which to leave unsigned
+	signedList := make([]string, 0, len(BaseSignedFieldNames)+len(BillingFieldNames))
+	unsignedList := make([]string, 0, len(BillingFieldNames))
+	
+	signedList = append(signedList, BaseSignedFieldNames...)
+
+	billingMap := map[string]string{
+		"bill_to_forename":        strings.TrimSpace(extra["first_name"]),
+		"bill_to_surname":         strings.TrimSpace(extra["last_name"]),
+		"bill_to_email":           strings.TrimSpace(extra["email"]),
+		"bill_to_address_line1":   strings.TrimSpace(extra["address"]),
+		"bill_to_address_city":    strings.TrimSpace(extra["city"]),
+		"bill_to_address_state":   strings.TrimSpace(extra["state"]),
+		"bill_to_address_country": strings.TrimSpace(extra["country"]),
+	}
+
+	for _, name := range BillingFieldNames {
+		if val := billingMap[name]; val != "" {
+			signedList = append(signedList, name)
+		} else {
+			unsignedList = append(unsignedList, name)
+		}
+	}
+
+	// MUST be in alphabetical order for CyberSource
+	sort.Strings(signedList)
+	sort.Strings(unsignedList)
 
 	fields := &SignedFields{
 		AccessKey:            c.accessKey,
@@ -130,16 +160,17 @@ func (c *Client) GenerateSignedFields(amountStr, currency, locale, paymentMethod
 		ProfileID:            c.profileID,
 		ReferenceNumber:      txnUUID,
 		SignedDateTime:       convertToSignatureDate(time.Now()),
-		SignedFieldNames:     strings.Join(SignedFieldNames, ","),
+		SignedFieldNames:     strings.Join(signedList, ","),
 		TransactionType:      "sale",
 		TransactionUUID:      txnUUID,
-		UnsignedFieldNames:   "",
-		BillToForename:       strings.TrimSpace(extra["first_name"]),
-		BillToSurname:        strings.TrimSpace(extra["last_name"]),
-		BillToEmail:          strings.TrimSpace(extra["email"]),
-		BillToAddressLine1:   strings.TrimSpace(extra["address"]),
-		BillToAddressCity:    strings.TrimSpace(extra["city"]),
-		BillToAddressCountry: strings.TrimSpace(extra["country"]),
+		UnsignedFieldNames:   strings.Join(unsignedList, ","),
+		BillToForename:       billingMap["bill_to_forename"],
+		BillToSurname:        billingMap["bill_to_surname"],
+		BillToEmail:          billingMap["bill_to_email"],
+		BillToAddressLine1:   billingMap["bill_to_address_line1"],
+		BillToAddressCity:    billingMap["bill_to_address_city"],
+		BillToAddressState:   billingMap["bill_to_address_state"],
+		BillToAddressCountry: billingMap["bill_to_address_country"],
 	}
 
 	// Build the data map for signing
@@ -215,6 +246,7 @@ func (f *SignedFields) toMap() map[string]string {
 		"bill_to_address_city":    f.BillToAddressCity,
 		"bill_to_address_country": f.BillToAddressCountry,
 		"bill_to_address_line1":   f.BillToAddressLine1,
+		"bill_to_address_state":   f.BillToAddressState,
 		"bill_to_email":           f.BillToEmail,
 		"bill_to_forename":        f.BillToForename,
 		"bill_to_surname":         f.BillToSurname,

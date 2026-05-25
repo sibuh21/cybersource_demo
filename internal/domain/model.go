@@ -54,6 +54,7 @@ type CheckoutRequest struct {
 	Email         string `json:"email"`
 	Address       string `json:"address"`
 	City          string `json:"city"`
+	State         string `json:"state"`
 	Country       string `json:"country"`
 }
 
@@ -90,6 +91,7 @@ type SignedFieldsResponse struct {
 	BillToEmail          string `json:"bill_to_email"`
 	BillToAddressLine1   string `json:"bill_to_address_line1"`
 	BillToAddressCity    string `json:"bill_to_address_city"`
+	BillToAddressState   string `json:"bill_to_address_state"`
 	BillToAddressCountry string `json:"bill_to_address_country"`
 	// The CyberSource checkout URL to POST to
 	CheckoutURL string `json:"checkout_url"`

@@ -46,6 +46,7 @@ func (s *paymentService) GenerateSignedFields(req *domain.CheckoutRequest) (*dom
 		"email":      req.Email,
 		"address":    req.Address,
 		"city":       req.City,
+		"state":      req.State,
 		"country":    req.Country,
 	}
 

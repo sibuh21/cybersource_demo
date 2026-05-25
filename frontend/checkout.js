@@ -56,6 +56,7 @@ document.addEventListener('DOMContentLoaded', () => {
             email: document.getElementById('email').value,
             address: document.getElementById('address').value,
             city: document.getElementById('city').value,
+            state: document.getElementById('state').value,
             country: document.getElementById('country').value,
         };
 
