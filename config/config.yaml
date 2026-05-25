@@ -1,0 +1,21 @@
+server:
+  port: "8090"
+  read_timeout: "15s"
+  write_timeout: "15s"
+  idle_timeout: "60s"
+  request_timeout: "30s"
+
+cybersource:
+  access_key: "58085b25a28e3536bd0c1fbf85696895"
+  profile_id: "0E7AF599-ACE7-4B12-A95D-C299BA2D168F"
+  secret_key: "2671c4efd42b431da1dfedfc7b0a10f041baf4975c714fca96dd929fa395d275fdb77881e47943cab625f5119274b6a5dbf9ca468ebb40b3b132e81df2e0b4a6947f5b0af54c432695ede3c8bc6935b614ba5e902ec447dcacf4c229ae211d721b9565bee58148539232b887cecef692e1c631c7140f418fa362fcab7aadcfc2"
+  # CyberSource Secure Acceptance Hosted Checkout endpoint
+  # Sandbox: https://testsecureacceptance.cybersource.com/pay
+  # Production: https://secureacceptance.cybersource.com/pay
+  checkout_url: "https://testsecureacceptance.cybersource.com/pay"
+
+cors:
+  allowed_origins:
+    - "http://localhost:5173"
+    - "http://localhost:3000"
+    - "http://localhost:8090"

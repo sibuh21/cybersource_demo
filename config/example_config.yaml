@@ -1,0 +1,28 @@
+# CyberSource Secure Acceptance Hosted Checkout Configuration
+# Copy this file to config.yaml and fill in your credentials.
+# NEVER commit config.yaml with real credentials to version control.
+
+server:
+  port: "8090"
+  read_timeout: "15s"
+  write_timeout: "15s"
+  idle_timeout: "60s"
+  request_timeout: "30s"
+
+cybersource:
+  # Get these from CyberSource Business Center → Payment Configuration → Secure Acceptance Settings
+  # 1. Create a new Secure Acceptance profile with "Hosted Checkout" integration method
+  # 2. Under Security tab → Create Key to get access_key and secret_key
+  # 3. Profile ID is shown at the top left of the profile edit page
+  access_key: "your_access_key"
+  profile_id: "your_profile_id"
+  secret_key: "your_secret_key"
+  # Sandbox: https://testsecureacceptance.cybersource.com/pay
+  # Production: https://secureacceptance.cybersource.com/pay
+  checkout_url: "https://testsecureacceptance.cybersource.com/pay"
+
+cors:
+  allowed_origins:
+    - "http://localhost:5173"
+    - "http://localhost:3000"
+    - "http://localhost:8090"
