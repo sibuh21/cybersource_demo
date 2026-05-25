@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,6 +11,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
 </head>
+
 <body>
     <div class="app-container">
         <!-- Header -->
@@ -17,12 +19,13 @@
             <div class="header-content">
                 <div class="logo">
                     <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <rect width="32" height="32" rx="8" fill="url(#logo-gradient)"/>
-                        <path d="M8 16L14 22L24 10" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                        <rect width="32" height="32" rx="8" fill="url(#logo-gradient)" />
+                        <path d="M8 16L14 22L24 10" stroke="white" stroke-width="3" stroke-linecap="round"
+                            stroke-linejoin="round" />
                         <defs>
                             <linearGradient id="logo-gradient" x1="0" y1="0" x2="32" y2="32">
-                                <stop stop-color="#6366f1"/>
-                                <stop offset="1" stop-color="#8b5cf6"/>
+                                <stop stop-color="#6366f1" />
+                                <stop offset="1" stop-color="#8b5cf6" />
                             </linearGradient>
                         </defs>
                     </svg>
@@ -30,8 +33,10 @@
                 </div>
                 <div class="security-badge">
                     <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                        <path d="M8 1L2 4V7.5C2 11.09 4.56 14.42 8 15.25C11.44 14.42 14 11.09 14 7.5V4L8 1Z" fill="#22c55e" opacity="0.2"/>
-                        <path d="M8 1L2 4V7.5C2 11.09 4.56 14.42 8 15.25C11.44 14.42 14 11.09 14 7.5V4L8 1Z" stroke="#22c55e" stroke-width="1.5"/>
+                        <path d="M8 1L2 4V7.5C2 11.09 4.56 14.42 8 15.25C11.44 14.42 14 11.09 14 7.5V4L8 1Z"
+                            fill="#22c55e" opacity="0.2" />
+                        <path d="M8 1L2 4V7.5C2 11.09 4.56 14.42 8 15.25C11.44 14.42 14 11.09 14 7.5V4L8 1Z"
+                            stroke="#22c55e" stroke-width="1.5" />
                     </svg>
                     <span>SSL Secured</span>
                 </div>
@@ -70,28 +75,33 @@
                         <div class="form-row">
                             <div class="form-group">
                                 <label for="first_name" class="form-label">First Name</label>
-                                <input type="text" id="first_name" name="first_name" class="form-input" placeholder="John" required>
+                                <input type="text" id="first_name" name="first_name" class="form-input"
+                                    placeholder="John" required>
                             </div>
                             <div class="form-group">
                                 <label for="last_name" class="form-label">Last Name</label>
-                                <input type="text" id="last_name" name="last_name" class="form-input" placeholder="Doe" required>
+                                <input type="text" id="last_name" name="last_name" class="form-input" placeholder="Doe"
+                                    required>
                             </div>
                         </div>
 
                         <div class="form-group">
                             <label for="email" class="form-label">Email Address</label>
-                            <input type="email" id="email" name="email" class="form-input" placeholder="john@example.com" required>
+                            <input type="email" id="email" name="email" class="form-input"
+                                placeholder="john@example.com" required>
                         </div>
 
                         <div class="form-group">
                             <label for="address" class="form-label">Billing Address</label>
-                            <input type="text" id="address" name="address" class="form-input" placeholder="123 Main St" required>
+                            <input type="text" id="address" name="address" class="form-input" placeholder="123 Main St"
+                                required>
                         </div>
 
                         <div class="form-row">
                             <div class="form-group">
                                 <label for="city" class="form-label">City</label>
-                                <input type="text" id="city" name="city" class="form-input" placeholder="New York" required>
+                                <input type="text" id="city" name="city" class="form-input" placeholder="New York"
+                                    required>
                             </div>
                             <div class="form-group">
                                 <label for="country" class="form-label">Country</label>
@@ -110,16 +120,8 @@
                             <label for="amount" class="form-label">Amount</label>
                             <div class="input-wrapper">
                                 <span class="input-icon">$</span>
-                                <input 
-                                    type="number" 
-                                    id="amount" 
-                                    name="amount" 
-                                    class="form-input with-icon"
-                                    placeholder="0.00" 
-                                    step="0.01" 
-                                    min="0.01" 
-                                    required
-                                >
+                                <input type="number" id="amount" name="amount" class="form-input with-icon"
+                                    placeholder="0.00" step="0.01" min="0.01" required>
                             </div>
                         </div>
 
@@ -157,7 +159,8 @@
                             <span class="btn-text">Proceed to Payment</span>
                             <span class="btn-loader" style="display: none;">
                                 <svg class="spinner" width="20" height="20" viewBox="0 0 20 20">
-                                    <circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="2" fill="none" stroke-dasharray="40 20" stroke-linecap="round"/>
+                                    <circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="2" fill="none"
+                                        stroke-dasharray="40 20" stroke-linecap="round" />
                                 </svg>
                                 Processing...
                             </span>
@@ -190,4 +193,5 @@
 
     <script src="checkout.js"></script>
 </body>
+
 </html>
