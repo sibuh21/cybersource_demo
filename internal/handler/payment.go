@@ -57,6 +57,20 @@ func (h *paymentHandler) HandleResponse(c echo.Context) error {
 		return c.Redirect(http.StatusFound, "/checkout/error")
 	}
 
+	if result.Status == domain.StatusAccepted {
+		transferReq := &domain.BoATransferRequest{
+			Amount:          result.Amount,
+			MerchantName:    "Default Merchant",
+			MerchantAccount: "20654376",
+			Reference:       result.ReferenceNumber,
+		}
+		if _, transferErr := h.svc.Transfer(transferReq); transferErr != nil {
+			log.Printf("ERROR: Failed to transfer funds: %v", transferErr)
+		} else {
+			log.Printf("INFO: Successfully transferred funds for Ref: %s", result.ReferenceNumber)
+		}
+	}
+
 	// Redirect to frontend based on payment result
 	switch result.Status {
 	case domain.StatusAccepted:
@@ -92,6 +106,20 @@ func (h *paymentHandler) HandleWebhook(c echo.Context) error {
 	log.Printf("INFO: Webhook processed - Status: %s, TxnID: %s, Ref: %s",
 		result.Status, result.ID, result.ReferenceNumber)
 
+	if result.Status == domain.StatusAccepted {
+		transferReq := &domain.BoATransferRequest{
+			Amount:          result.Amount,
+			MerchantName:    "Default Merchant",
+			MerchantAccount: "20654376",
+			Reference:       result.ReferenceNumber,
+		}
+		if _, transferErr := h.svc.Transfer(transferReq); transferErr != nil {
+			log.Printf("ERROR: Failed to transfer funds via webhook: %v", transferErr)
+		} else {
+			log.Printf("INFO: Successfully transferred funds for Ref via webhook: %s", result.ReferenceNumber)
+		}
+	}
+
 	// TODO: Update your order/database here based on result.Status
 	// e.g., mark order as paid, send confirmation email, etc.
 
@@ -115,4 +143,25 @@ func parseFormValues(c echo.Context) map[string]string {
 	}
 
 	return data
+}
+func (h *paymentHandler) Transfer(c echo.Context) error {
+	var req domain.BoATransferRequest
+	if err := c.Bind(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, map[string]string{
+			"message": "invalid request body",
+			"detail":  err.Error(),
+		})
+	}
+
+	resp, err := h.svc.Transfer(&req)
+	if err != nil {
+		if appErr, ok := err.(*service.AppError); ok {
+			return c.JSON(appErr.Code, appErr)
+		}
+		return c.JSON(http.StatusInternalServerError, map[string]string{
+			"message": "internal server error",
+		})
+	}
+
+	return c.JSON(http.StatusOK, resp)
 }

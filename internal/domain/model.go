@@ -26,6 +26,14 @@ type Config struct {
 	CORS struct {
 		AllowedOrigins []string `mapstructure:"allowed_origins"`
 	} `mapstructure:"cors"`
+	BoA struct {
+		BaseURL      string `mapstructure:"base_url"`
+		APIKey       string `mapstructure:"api_key"`
+		ClientID     string `mapstructure:"client_id"`
+		ClientSecret string `mapstructure:"client_secret"`
+		RefreshToken string `mapstructure:"refresh_token"`
+		TokenURL     string `mapstructure:"token_url"`
+	} `mapstructure:"boa"`
 }
 
 // ─── Payment Status ─────────────────────────────────────────────────────────────
@@ -111,6 +119,63 @@ type PaymentResult struct {
 	ProcessedAt     time.Time     `json:"processedAt"`
 }
 
+// ─── Bank of Abyssinia (BoA) ────────────────────────────────────────────────────
+
+type BoATransferRequest struct {
+	Amount          string `json:"amount"`
+	MerchantName    string `json:"merchantName"`
+	MerchantAccount string `json:"merchantAccount"`
+	Reference       string `json:"reference"`
+}
+
+type BoATransferResponse struct {
+	Status string `json:"status"`
+	Detail struct {
+		TransactionType   string `json:"transactionType"`
+		DebitCurrency     string `json:"debitCurrency"`
+		DebitAccountId    string `json:"debitAccountId"`
+		DebitAmount       string `json:"debitAmount"`
+		CreditAccountId   string `json:"creditAccountId"`
+		TransactionDate   string `json:"transactionDate"`
+		MerchantReference string `json:"merchantReference"`
+	} `json:"detail,omitempty"`
+	Message          string `json:"message,omitempty"`
+	Error            string `json:"error,omitempty"`
+	ErrorDescription string `json:"errorDescription,omitempty"`
+	ErrorDesc2       string `json:"error_description,omitempty"` // For "invalid_token" response
+}
+
+type BoATransferStatusResponse struct {
+	Status string `json:"status"`
+	Detail []struct {
+		TransactionType      string `json:"transactionType"`
+		DebitAccountHolder   string `json:"debitAccountHolder"`
+		Date                 string `json:"date"`
+		LastLogin            string `json:"lastLogin"`
+		DebitAccount         string `json:"debitAccount"`
+		CreditAccount        string `json:"creditAccount"`
+		TransactionReference string `json:"transactionReference"`
+		TransactionAmount    string `json:"transactionAmount"`
+		LastModified         string `json:"lastModified"`
+		UserId               string `json:"userId"`
+		CreditAccountHolder  string `json:"creditAccountHolder"`
+	} `json:"detail,omitempty"`
+	Message   string `json:"message,omitempty"`
+	Reference string `json:"reference,omitempty"`
+}
+
+type BoAAccountValidationResponse struct {
+	Status       string `json:"status"`
+	CustomerName string `json:"customerName,omitempty"`
+	Message      string `json:"message,omitempty"`
+}
+
+type BoATokenResponse struct {
+	AccessToken  string `json:"access_token"`
+	RefreshToken string `json:"refresh_token"`
+	ExpiresIn    int    `json:"expires_in"`
+}
+
 // ─── Service & Handler Interfaces ───────────────────────────────────────────────
 
 type PaymentService interface {
@@ -118,6 +183,7 @@ type PaymentService interface {
 	GenerateSignedFields(req *CheckoutRequest) (*SignedFieldsResponse, error)
 	// HandleWebhook processes the response from CyberSource after payment.
 	HandleWebhook(data map[string]string) (*PaymentResult, error)
+	Transfer(req *BoATransferRequest) (*BoATransferResponse, error)
 }
 
 type PaymentHandler interface {
@@ -127,4 +193,11 @@ type PaymentHandler interface {
 	HandleResponse(c echo.Context) error
 	// HandleWebhook handles POST /api/webhook - CyberSource silent POST notification.
 	HandleWebhook(c echo.Context) error
+	Transfer(c echo.Context) error
+}
+
+type BoAService interface {
+	Transfer(req *BoATransferRequest) (*BoATransferResponse, error)
+	GetStatus(reference string) (*BoATransferStatusResponse, error)
+	ValidateAccount(account string) (*BoAAccountValidationResponse, error)
 }

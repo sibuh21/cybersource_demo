@@ -26,3 +26,11 @@ cors:
     - "http://localhost:5173"
     - "http://localhost:3000"
     - "http://localhost:8090"
+
+boa:
+  base_url: "https://boapibeta.bankofabyssinia.com"
+  api_key: "EPu8r40KPOfKPOf8CohW1AnBBERe7ov4KaGf8CohW1AnBBERe"
+  client_id: "your_client_id"
+  client_secret: "your_client_secret"
+  refresh_token: "your_refresh_token"
+  token_url: "https://boapibeta.bankofabyssinia.com/oauth2"

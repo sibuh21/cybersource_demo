@@ -35,7 +35,8 @@ func main() {
 	}
 
 	// ─── Initialize Service & Handler ───────────────────────────────────────
-	paymentSvc := service.NewPaymentService(csClient)
+	boaService := service.NewBoAService(cfg)
+	paymentSvc := service.NewPaymentService(csClient, boaService)
 	paymentHandler := handler.NewPaymentHandler(paymentSvc)
 
 	// ─── Setup Echo Server ──────────────────────────────────────────────────
