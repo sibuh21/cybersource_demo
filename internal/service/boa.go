@@ -9,7 +9,6 @@ import (
 	"io"
 	"log"
 	"net/http"
-	"strings"
 	"sync"
 	"time"
 
@@ -21,6 +20,7 @@ import (
 type boaService struct {
 	config *domain.Config
 	client *http.Client
+	rdb    *redis.Client
 
 	// Token management with thread-safe refresh
 	mu           sync.RWMutex
@@ -30,6 +30,11 @@ type boaService struct {
 }
 
 func NewBoAService(cfg *domain.Config) domain.BoAService {
+	rdb := redis.NewClient(&redis.Options{
+		Addr: cfg.Redis.Addr,
+	})
+	log.Printf("INFO: BoA service Redis client connected to %s", cfg.Redis.Addr)
+
 	return &boaService{
 		config: cfg,
 		client: &http.Client{
@@ -38,6 +43,7 @@ func NewBoAService(cfg *domain.Config) domain.BoAService {
 				TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
 			},
 		},
+		rdb:          rdb,
 		refreshToken: cfg.BoA.RefreshToken,
 	}
 }
@@ -55,16 +61,12 @@ func (s *boaService) Authenticate() error {
 	log.Printf("INFO: Requesting new BoA access token...")
 
 	// Read refresh token from Redis
-	rdb := redis.NewClient(&redis.Options{
-		Addr: "206.189.62.8:6379",
-	})
-	if val, err := rdb.Get(context.Background(), "boa_refresh_token").Result(); err == nil && val != "" {
+	if val, err := s.rdb.Get(context.Background(), "boa_refresh_token").Result(); err == nil && val != "" {
 		s.refreshToken = val
-		log.Printf("INFO: Retrieved refresh token from Redis")
+		log.Printf("INFO: Retrieved refresh token from Redis %v", s.refreshToken)
 	} else if err != redis.Nil {
 		log.Printf("WARNING: Failed to read refresh token from Redis: %v", err)
 	}
-	rdb.Close()
 
 	authReq := map[string]string{
 		"client_id":     s.config.BoA.ClientID,
@@ -77,6 +79,7 @@ func (s *boaService) Authenticate() error {
 	if err != nil {
 		return fmt.Errorf("boa auth: failed to marshal request: %w", err)
 	}
+	fmt.Printf("DEBUG: Request: %v\n", string(jsonData))
 
 	tokenURL := s.config.BoA.TokenURL + "/api/ussd/push/oauth2/token"
 
@@ -103,22 +106,18 @@ func (s *boaService) Authenticate() error {
 	if err := json.Unmarshal(body, &tokenResp); err != nil {
 		return fmt.Errorf("boa auth: failed to parse response: %w", err)
 	}
-
+	fmt.Println("DEBUG: Token response: %v", tokenResp)
 	s.accessToken = tokenResp.AccessToken
 
 	if tokenResp.RefreshToken != "" {
 		s.refreshToken = tokenResp.RefreshToken
 		// Save to Redis
-		rdb := redis.NewClient(&redis.Options{
-			Addr: "206.189.62.8:6379",
-		})
-		err := rdb.Set(context.Background(), "boa_refresh_token", s.refreshToken, 0).Err()
+		err := s.rdb.Set(context.Background(), "boa_refresh_token", s.refreshToken, 0).Err()
 		if err != nil {
 			log.Printf("WARNING: Failed to save refresh token to Redis: %v", err)
 		} else {
 			log.Printf("INFO: Saved new refresh token to Redis: %v", s.refreshToken)
 		}
-		rdb.Close()
 	}
 	s.tokenExpiry = time.Now().Add(time.Duration(tokenResp.ExpiresIn) * time.Second)
 
@@ -152,16 +151,17 @@ func (s *boaService) setHeaders(req *http.Request) error {
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("x-api-key", s.config.BoA.APIKey)
-
-	// Prepend Bearer if not already present
-	if !strings.HasPrefix(strings.ToLower(token), "bearer ") {
-		token = "Bearer " + token
-	}
 	req.Header.Set("Authorization", token)
 	return nil
 }
 
 func (s *boaService) Transfer(req *domain.BoATransferRequest) (*domain.BoATransferResponse, error) {
+	accountResp, err := s.ValidateAccount(req.MerchantAccount)
+	if err != nil {
+		return nil, fmt.Errorf("account validation failed: %s", err)
+	}
+	fmt.Println("DEBUG: Account response: %v", accountResp)
+	req.MerchantName = accountResp.CustomerName
 	url := fmt.Sprintf("%s/payout/inverse/transfer", s.config.BoA.BaseURL)
 
 	bodyBytes, err := json.Marshal(req)
@@ -177,6 +177,7 @@ func (s *boaService) Transfer(req *domain.BoATransferRequest) (*domain.BoATransf
 		return nil, fmt.Errorf("Transfer: failed to set headers: %w", err)
 	}
 
+	fmt.Printf("DEBUG: Request: %v\n", *httpReq)
 	resp, err := s.client.Do(httpReq)
 	if err != nil {
 		return nil, fmt.Errorf("request failed: %w", err)

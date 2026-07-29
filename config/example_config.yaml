@@ -27,6 +27,9 @@ cors:
     - "http://localhost:3000"
     - "http://localhost:8090"
 
+redis:
+  addr: "localhost:6379"
+
 boa:
   base_url: "https://boapibeta.bankofabyssinia.com"
   api_key: "EPu8r40KPOfKPOf8CohW1AnBBERe7ov4KaGf8CohW1AnBBERe"

@@ -26,6 +26,9 @@ type Config struct {
 	CORS struct {
 		AllowedOrigins []string `mapstructure:"allowed_origins"`
 	} `mapstructure:"cors"`
+	Redis struct {
+		Addr string `mapstructure:"addr"`
+	} `mapstructure:"redis"`
 	BoA struct {
 		BaseURL      string `mapstructure:"base_url"`
 		APIKey       string `mapstructure:"api_key"`
