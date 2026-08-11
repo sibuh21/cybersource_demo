@@ -10,9 +10,6 @@ cybersource:
   profile_id: "35284A62-5584-4E1E-ADF9-6197B7913155"
   secret_key: "5a80b99ab7144aae9f5a151b1a6de92408424be4161f41c3b6010909b85586a78cfe547064fc466ebc2b6c24379a943d9545cb70d5a94883b2f3356f23dc0f06915ce86dc74f41c8865652f29a5f0b4a8eaed948ac60468686a9c17c846b400c3957017cb30046e6994483d4f77f6c1cad2c033bddb44efeb179866a81db0a44"
 
-  # CyberSource Secure Acceptance Hosted Checkout endpoint
-  # Sandbox: https://testsecureacceptance.cybersource.com/pay
-  # Production: https://secureacceptance.cybersource.com/pay
   checkout_url: "https://testsecureacceptance.cybersource.com/pay"
 
 cors:
@@ -24,9 +21,9 @@ redis:
   addr: "206.189.62.8:6379"
 
 boa:
-  base_url: "https://192.168.1.129:30003"
+  base_url: "https://192.168.1.130:30003"
   api_key: "EPu8r40KPOfKPOf8CohW1AnBBERe7ov4KaGf8CohW1AnBBERe"
   client_id: "Inverse_USSD_Staging"
   client_secret: "EPu8r40KPOfKPOf8CohW1AnBBERe7ov4KaGf8CohW1AnBBERe"
-  refresh_token: "IbBB1EPTmIKjIpReAx4qfUD7Fa5PEOBM"
-  token_url: "https://192.168.1.129:30003"
+  refresh_token: "ru6ulpiyDdtu3sVWW8y7O5S23pf91yID"
+  token_url: "https://192.168.1.130:30003"

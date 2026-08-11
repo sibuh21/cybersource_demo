@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"fmt"
 	"log"
 	"net/http"
 
@@ -49,7 +50,7 @@ func (h *paymentHandler) GenerateSignedFields(c echo.Context) error {
 func (h *paymentHandler) HandleResponse(c echo.Context) error {
 	// Parse all form values from CyberSource POST
 	data := parseFormValues(c)
-
+	fmt.Println("request came:====>")
 	result, err := h.svc.HandleWebhook(data)
 	if err != nil {
 		log.Printf("ERROR: Failed to process CyberSource response: %v", err)
@@ -91,7 +92,7 @@ func (h *paymentHandler) HandleResponse(c echo.Context) error {
 // This is a server-to-server callback (not customer-facing).
 func (h *paymentHandler) HandleWebhook(c echo.Context) error {
 	data := parseFormValues(c)
-
+	fmt.Println("request came:===>")
 	result, err := h.svc.HandleWebhook(data)
 	if err != nil {
 		log.Printf("ERROR: Webhook processing failed: %v", err)

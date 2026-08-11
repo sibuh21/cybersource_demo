@@ -99,6 +99,11 @@ func (s *boaService) Authenticate() error {
 
 	body, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode != http.StatusOK {
+		if resp.StatusCode >= 400 && resp.StatusCode < 500 {
+			// Clear token from Redis on 4xx errors to force fallback to config on next try
+			s.rdb.Del(context.Background(), "boa_refresh_token")
+			log.Printf("WARNING: Cleared invalid refresh token from Redis due to auth failure")
+		}
 		return fmt.Errorf("boa auth: unexpected status %d: %s", resp.StatusCode, string(body))
 	}
 
@@ -106,18 +111,19 @@ func (s *boaService) Authenticate() error {
 	if err := json.Unmarshal(body, &tokenResp); err != nil {
 		return fmt.Errorf("boa auth: failed to parse response: %w", err)
 	}
-	fmt.Println("DEBUG: Token response: %v", tokenResp)
+	fmt.Printf("DEBUG: Token response: %+v\n", tokenResp)
 	s.accessToken = tokenResp.AccessToken
 
 	if tokenResp.RefreshToken != "" {
 		s.refreshToken = tokenResp.RefreshToken
-		// Save to Redis
-		err := s.rdb.Set(context.Background(), "boa_refresh_token", s.refreshToken, 0).Err()
-		if err != nil {
-			log.Printf("WARNING: Failed to save refresh token to Redis: %v", err)
-		} else {
-			log.Printf("INFO: Saved new refresh token to Redis: %v", s.refreshToken)
-		}
+	}
+
+	// Save to Redis
+	err = s.rdb.Set(context.Background(), "boa_refresh_token", s.refreshToken, 0).Err()
+	if err != nil {
+		log.Printf("WARNING: Failed to save refresh token to Redis: %v", err)
+	} else {
+		log.Printf("INFO: Saved new refresh token to Redis: %v", s.refreshToken)
 	}
 	s.tokenExpiry = time.Now().Add(time.Duration(tokenResp.ExpiresIn) * time.Second)
 
@@ -160,7 +166,7 @@ func (s *boaService) Transfer(req *domain.BoATransferRequest) (*domain.BoATransf
 	if err != nil {
 		return nil, fmt.Errorf("account validation failed: %s", err)
 	}
-	fmt.Println("DEBUG: Account response: %v", accountResp)
+	fmt.Println("DEBUG: Account response:", accountResp)
 	req.MerchantName = accountResp.CustomerName
 	url := fmt.Sprintf("%s/payout/inverse/transfer", s.config.BoA.BaseURL)
 
@@ -189,6 +195,7 @@ func (s *boaService) Transfer(req *domain.BoATransferRequest) (*domain.BoATransf
 		return nil, fmt.Errorf("failed to read response body: %w", err)
 	}
 
+	fmt.Println("DEBUG: Transfer response:", string(respBody))
 	var result domain.BoATransferResponse
 	if err := json.Unmarshal(respBody, &result); err != nil {
 		return nil, fmt.Errorf("failed to unmarshal response: %w", err)
